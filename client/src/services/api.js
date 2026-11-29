@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:5000/api';
+const API_BASE = import.meta.env.VITE_API_BASE || (import.meta.env.DEV ? '/api' : 'http://localhost:5000/api');
 
 async function request(endpoint, options = {}) {
   const url = `${API_BASE}${endpoint}`;
@@ -24,7 +24,28 @@ async function request(endpoint, options = {}) {
     config.body = JSON.stringify(options.body);
   }
 
-  const response = await fetch(url, config);
+  let response;
+  try {
+    response = await fetch(url, config);
+  } catch (netErr) {
+    // Network failure (server offline, port unreachable, DNS/CORS issue)
+    const error = new Error(
+      'Unable to connect to CIPMS backend server. Please verify the backend API server is running on port 5000.'
+    );
+    error.isNetworkError = true;
+    error.originalError = netErr;
+    throw error;
+  }
+
+  // Handle proxy gateway errors when backend target is down
+  if (response.status === 502 || response.status === 504) {
+    const error = new Error(
+      'Unable to reach CIPMS backend API (Port 5000). Please ensure the backend server is running.'
+    );
+    error.status = response.status;
+    error.isNetworkError = true;
+    throw error;
+  }
 
   // If response is CSV or blob
   const contentType = response.headers.get('content-type');

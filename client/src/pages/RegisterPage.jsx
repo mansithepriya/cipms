@@ -88,9 +88,9 @@ export function RegisterPage() {
           {error && (
             <div style={{
               display: 'flex',
-              alignItems: 'center',
-              gap: '0.65rem',
-              padding: '0.75rem 1rem',
+              alignItems: 'flex-start',
+              gap: '0.75rem',
+              padding: '0.875rem 1rem',
               backgroundColor: 'var(--color-error-bg)',
               border: '1px solid var(--color-error-border)',
               borderRadius: 'var(--radius-sm)',
@@ -98,8 +98,32 @@ export function RegisterPage() {
               fontSize: '0.85rem',
               marginBottom: '1.5rem'
             }}>
-              <AlertCircle size={18} style={{ flexShrink: 0 }} />
-              <span>{error}</span>
+              <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 500 }}>{error}</div>
+                {error.toLowerCase().includes('already exists') && (
+                  <div style={{ marginTop: '0.5rem' }}>
+                    <Link
+                      to={`/login?email=${encodeURIComponent(formData.email)}`}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.35rem',
+                        fontWeight: 600,
+                        color: 'var(--color-primary)',
+                        textDecoration: 'underline'
+                      }}
+                    >
+                      Sign in with this account instead &rarr;
+                    </Link>
+                  </div>
+                )}
+                {error.toLowerCase().includes('unable to connect') && (
+                  <div style={{ marginTop: '0.4rem', fontSize: '0.785rem', color: 'var(--color-text-muted)' }}>
+                    Tip: Make sure the CIPMS server is running by executing <code>npm run dev</code> from the project root.
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

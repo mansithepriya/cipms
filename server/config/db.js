@@ -208,6 +208,12 @@ async function initDatabase() {
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
+    // In test environment, default to self-contained embedded SQLite database
+    if (process.env.NODE_ENV === 'test' && !process.env.FORCE_MYSQL_TEST) {
+      await initSqliteEngine();
+      return;
+    }
+
     const dbType = (process.env.DB_TYPE || 'auto').toLowerCase();
     
     if (dbType === 'mysql' || dbType === 'auto') {
@@ -222,10 +228,31 @@ async function initDatabase() {
             database: process.env.DB_NAME || 'cipms_db',
             waitForConnections: true,
             connectionLimit: 10,
-            queueLimit: 0
+            queueLimit: 0,
+            multipleStatements: true
           });
 
           await pool.query('SELECT 1');
+
+          // Verify if tables exist; if not, initialize schema and seed
+          try {
+            const [tables] = await pool.query("SHOW TABLES LIKE 'users'");
+            if (tables.length === 0) {
+              console.log('Initializing MySQL schema and seed data...');
+              if (fs.existsSync(schemaPath)) {
+                const schemaSql = fs.readFileSync(schemaPath, 'utf8');
+                await pool.query(schemaSql);
+              }
+              if (fs.existsSync(seedPath)) {
+                const seedSql = fs.readFileSync(seedPath, 'utf8');
+                await pool.query(seedSql);
+              }
+              console.log('✓ MySQL schema and seed data initialized successfully.');
+            }
+          } catch (initErr) {
+            console.warn('MySQL schema check warning:', initErr.message);
+          }
+
           isMySQL = true;
           console.log(`✓ Database connected to MySQL at ${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || '3306'}`);
           return;
