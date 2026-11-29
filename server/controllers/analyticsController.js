@@ -131,12 +131,18 @@ async function getDashboardMetrics(req, res, next) {
         weeklyTaskActivity: weeklyActivity
       };
     } else if (role === 'faculty') {
-      // Assigned projects for faculty
+      // Assigned projects for faculty with comprehensive metrics
       const [facultyProjects] = await db.query(
-        `SELECT p.id, p.title, p.domain, p.status, p.progress_percentage, p.end_date,
-                u_lead.name as leader_name, u_lead.email as leader_email,
+        `SELECT p.id, p.title, p.description, p.domain, p.status, p.progress_percentage, p.start_date, p.end_date, p.max_team_size,
+                u_lead.id as leader_id, u_lead.name as leader_name, u_lead.email as leader_email,
+                (SELECT COUNT(*) FROM project_members pm WHERE pm.project_id = p.id) as member_count,
                 (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id) as task_count,
-                (SELECT COUNT(*) FROM faculty_reviews fr WHERE fr.project_id = p.id) as review_count
+                (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'Completed') as completed_task_count,
+                (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status != 'Completed' AND t.due_date < date('now')) as overdue_task_count,
+                (SELECT COUNT(*) FROM milestones m WHERE m.project_id = p.id) as milestone_count,
+                (SELECT COUNT(*) FROM milestones m WHERE m.project_id = p.id AND m.status = 'Completed') as completed_milestone_count,
+                (SELECT COUNT(*) FROM faculty_reviews fr WHERE fr.project_id = p.id) as review_count,
+                (SELECT ROUND(AVG(rating), 1) FROM faculty_reviews fr WHERE fr.project_id = p.id) as avg_rating
          FROM projects p
          JOIN users u_lead ON p.leader_id = u_lead.id
          WHERE p.faculty_id = ?
@@ -144,16 +150,101 @@ async function getDashboardMetrics(req, res, next) {
         [userId]
       );
 
-      const [awaitingReviewCount] = await db.query(
-        `SELECT COUNT(*) as awaiting 
-         FROM projects 
-         WHERE faculty_id = ? AND (status = 'under_review' OR status = 'revision_required')`,
+      // Fetch team members and milestones for assigned projects for quick inspection
+      const projectIds = facultyProjects.map(p => p.id);
+      const membersMap = {};
+      const milestonesMap = {};
+
+      if (projectIds.length > 0) {
+        const placeholders = projectIds.map(() => '?').join(',');
+        const [members] = await db.query(
+          `SELECT pm.project_id, pm.project_role, pm.joined_at, u.id as user_id, u.name, u.email, u.department
+           FROM project_members pm
+           JOIN users u ON pm.user_id = u.id
+           WHERE pm.project_id IN (${placeholders})
+           ORDER BY pm.joined_at ASC`,
+          projectIds
+        );
+        for (const m of members) {
+          if (!membersMap[m.project_id]) membersMap[m.project_id] = [];
+          membersMap[m.project_id].push(m);
+        }
+
+        const [milestones] = await db.query(
+          `SELECT m.id, m.project_id, m.title, m.description, m.target_date, m.status, m.completion_date
+           FROM milestones m
+           WHERE m.project_id IN (${placeholders})
+           ORDER BY m.target_date ASC`,
+          projectIds
+        );
+        for (const ms of milestones) {
+          if (!milestonesMap[ms.project_id]) milestonesMap[ms.project_id] = [];
+          milestonesMap[ms.project_id].push(ms);
+        }
+      }
+
+      const enrichedProjects = facultyProjects.map(p => ({
+        ...p,
+        members: membersMap[p.id] || [],
+        milestones: milestonesMap[p.id] || []
+      }));
+
+      // Upcoming project deadlines across mentored projects
+      const [upcomingDeadlines] = await db.query(
+        `SELECT t.id, t.title, t.due_date, t.priority, t.status, p.id as project_id, p.title as project_title, u.name as assigned_to_name
+         FROM tasks t
+         JOIN projects p ON t.project_id = p.id
+         LEFT JOIN users u ON t.assigned_to = u.id
+         WHERE p.faculty_id = ? AND t.status != 'Completed'
+         ORDER BY t.due_date ASC
+         LIMIT 6`,
         [userId]
       );
 
+      // Upcoming milestones across mentored projects
+      const [upcomingMilestones] = await db.query(
+        `SELECT m.id, m.title, m.target_date, m.status, p.id as project_id, p.title as project_title
+         FROM milestones m
+         JOIN projects p ON m.project_id = p.id
+         WHERE p.faculty_id = ? AND m.status != 'Completed'
+         ORDER BY m.target_date ASC
+         LIMIT 6`,
+        [userId]
+      );
+
+      // Recent review submissions and evaluations feed
+      const [recentReviews] = await db.query(
+        `SELECT fr.id, fr.project_id, fr.status, fr.comments, fr.rating, fr.review_date, fr.created_at,
+                p.title as project_title, p.domain as project_domain,
+                u_lead.name as leader_name, u_fac.name as faculty_name
+         FROM faculty_reviews fr
+         JOIN projects p ON fr.project_id = p.id
+         JOIN users u_fac ON fr.faculty_id = u_fac.id
+         JOIN users u_lead ON p.leader_id = u_lead.id
+         WHERE p.faculty_id = ? OR fr.faculty_id = ?
+         ORDER BY fr.review_date DESC, fr.created_at DESC
+         LIMIT 6`,
+        [userId, userId]
+      );
+
+      const awaitingReviewCount = enrichedProjects.filter(p => p.status === 'under_review' || p.status === 'revision_required').length;
+      const activeCount = enrichedProjects.filter(p => p.status === 'in_progress').length;
+      const completedCount = enrichedProjects.filter(p => p.status === 'completed').length;
+      const revisionRequiredCount = enrichedProjects.filter(p => p.status === 'revision_required').length;
+      const requiringAttentionCount = enrichedProjects.filter(
+        p => p.status === 'under_review' || p.status === 'revision_required' || (p.overdue_task_count && p.overdue_task_count > 0)
+      ).length;
+
       roleSpecific = {
-        assignedProjects: facultyProjects,
-        awaitingReviewCount: parseInt(awaitingReviewCount[0].awaiting || 0, 10)
+        assignedProjects: enrichedProjects,
+        awaitingReviewCount,
+        activeCount,
+        completedCount,
+        revisionRequiredCount,
+        requiringAttentionCount,
+        upcomingDeadlines,
+        upcomingMilestones,
+        recentReviews
       };
     } else if (role === 'admin') {
       // Admin gets high-level platform health
@@ -167,7 +258,9 @@ async function getDashboardMetrics(req, res, next) {
       );
 
       roleSpecific = {
-        allProjects
+        allProjects,
+        assignedProjects: allProjects,
+        awaitingReviewCount: allProjects.filter(p => p.status === 'under_review' || p.status === 'revision_required').length
       };
     }
 

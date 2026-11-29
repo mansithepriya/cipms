@@ -84,13 +84,16 @@ async function submitFacultyReview(req, res, next) {
       });
     }
 
-    const validReviewStatuses = ['Approved', 'Revision Required', 'Under Review'];
+    const validReviewStatuses = ['Approved', 'Revision Required', 'Under Review', 'Pending Review'];
     if (status && !validReviewStatuses.includes(status)) {
       return res.status(400).json({
         success: false,
         message: `Review status must be one of: ${validReviewStatuses.join(', ')}`
       });
     }
+
+    // Normalize status to standard values ('Pending Review' -> 'Under Review')
+    const normalizedStatus = (status === 'Pending Review') ? 'Under Review' : status;
 
     const [projects] = await db.query('SELECT id, title, leader_id, faculty_id FROM projects WHERE id = ?', [projectId]);
     if (projects.length === 0) {
@@ -112,7 +115,7 @@ async function submitFacultyReview(req, res, next) {
     const [result] = await db.query(
       `INSERT INTO faculty_reviews (project_id, faculty_id, status, comments, rating, review_date) 
        VALUES (?, ?, ?, ?, ?, ?)`,
-      [projectId, facultyId, status, comments.trim(), parsedRating, reviewDate]
+      [projectId, facultyId, normalizedStatus, comments.trim(), parsedRating, reviewDate]
     );
 
     // If project has no faculty assigned yet, assign reviewing faculty
@@ -120,12 +123,14 @@ async function submitFacultyReview(req, res, next) {
       await db.query('UPDATE projects SET faculty_id = ? WHERE id = ?', [facultyId, projectId]);
     }
 
-    // Update project status if approved or revision required
+    // Update project status if approved, revision required, or under review
     let updatedProjectStatus = null;
-    if (status === 'Approved') {
+    if (normalizedStatus === 'Approved') {
       updatedProjectStatus = 'in_progress';
-    } else if (status === 'Revision Required') {
+    } else if (normalizedStatus === 'Revision Required') {
       updatedProjectStatus = 'revision_required';
+    } else if (normalizedStatus === 'Under Review') {
+      updatedProjectStatus = 'under_review';
     }
 
     if (updatedProjectStatus) {
@@ -133,11 +138,19 @@ async function submitFacultyReview(req, res, next) {
     }
 
     // Notify project team
-    const notificationTitle = status === 'Approved' ? 'Faculty Review Approved' : 'Project Revision Requested';
+    let notificationTitle = 'Faculty Review Submitted';
+    if (normalizedStatus === 'Approved') {
+      notificationTitle = 'Faculty Review Approved';
+    } else if (normalizedStatus === 'Revision Required') {
+      notificationTitle = 'Project Revision Requested';
+    } else if (normalizedStatus === 'Under Review') {
+      notificationTitle = 'Faculty Review: Under Review';
+    }
+
     await notifyProjectTeam(
       projectId,
       notificationTitle,
-      `${req.user.name} submitted a project review: "${status}". Rating: ${rating}/5.`,
+      `${req.user.name} submitted a project review: "${normalizedStatus}". Rating: ${rating}/5.`,
       'review',
       `/projects/${projectId}`
     );

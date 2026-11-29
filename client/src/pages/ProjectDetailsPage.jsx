@@ -1018,7 +1018,7 @@ export function ProjectDetailsPage() {
             >
               <option value="Approved">Approved</option>
               <option value="Revision Required">Revision Required</option>
-              <option value="Pending Review">Pending Review</option>
+              <option value="Under Review">Under Review</option>
             </select>
           </div>
 

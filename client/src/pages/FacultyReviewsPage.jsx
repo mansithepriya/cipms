@@ -228,7 +228,7 @@ export function FacultyReviewsPage() {
             >
               <option value="Approved">Approved (Progressing Satisfactorily)</option>
               <option value="Revision Required">Revision Required (Action Items Demanded)</option>
-              <option value="Pending Review">Pending Review</option>
+              <option value="Under Review">Under Review (Under Faculty Inspection)</option>
             </select>
           </div>
 
