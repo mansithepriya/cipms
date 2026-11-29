@@ -20,13 +20,13 @@ TRUNCATE TABLE projects;
 TRUNCATE TABLE users;
 SET FOREIGN_KEY_CHECKS = 1;
 
--- 1. Insert Users (1 Admin, 2 Faculty, 6 Students)
+-- 1. Insert Users (1 Admin, 2 Faculty, 1 Team Leader, 5 Students)
 -- Password for all accounts is: Password@123
 INSERT INTO users (id, name, email, password_hash, role, department, academic_year, status) VALUES
 (1, 'System Administrator', 'admin@cipms.edu', '$2b$10$wvp6GuGh6HUF/fTWUhQyiuzafzPrGPYfrZMLdI7YdExNPLvbBes96', 'admin', 'Computer Science & Engineering', 'Faculty / Staff', 'active'),
 (2, 'Prof. Sunita Sharma', 'faculty.sharma@cipms.edu', '$2b$10$wvp6GuGh6HUF/fTWUhQyiuzafzPrGPYfrZMLdI7YdExNPLvbBes96', 'faculty', 'Computer Science & Engineering', 'Associate Professor', 'active'),
 (3, 'Dr. Vikram Patel', 'faculty.patel@cipms.edu', '$2b$10$wvp6GuGh6HUF/fTWUhQyiuzafzPrGPYfrZMLdI7YdExNPLvbBes96', 'faculty', 'Information Technology', 'HOD & Professor', 'active'),
-(4, 'Aarav Sharma', 'aarav.sharma@cipms.edu', '$2b$10$wvp6GuGh6HUF/fTWUhQyiuzafzPrGPYfrZMLdI7YdExNPLvbBes96', 'student', 'Computer Science & Engineering', '3rd Year (B.Tech)', 'active'),
+(4, 'Aarav Sharma', 'aarav.sharma@cipms.edu', '$2b$10$wvp6GuGh6HUF/fTWUhQyiuzafzPrGPYfrZMLdI7YdExNPLvbBes96', 'leader', 'Computer Science & Engineering', '3rd Year (B.Tech)', 'active'),
 (5, 'Priya Verma', 'priya.verma@cipms.edu', '$2b$10$wvp6GuGh6HUF/fTWUhQyiuzafzPrGPYfrZMLdI7YdExNPLvbBes96', 'student', 'Computer Science & Engineering', '3rd Year (B.Tech)', 'active'),
 (6, 'Rohit Kumar', 'rohit.kumar@cipms.edu', '$2b$10$wvp6GuGh6HUF/fTWUhQyiuzafzPrGPYfrZMLdI7YdExNPLvbBes96', 'student', 'Information Technology', '3rd Year (B.Tech)', 'active'),
 (7, 'Ananya Sen', 'ananya.sen@cipms.edu', '$2b$10$wvp6GuGh6HUF/fTWUhQyiuzafzPrGPYfrZMLdI7YdExNPLvbBes96', 'student', 'Computer Science & Engineering', '2nd Year (B.Tech)', 'active'),

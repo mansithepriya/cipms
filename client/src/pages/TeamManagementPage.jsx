@@ -67,7 +67,7 @@ export function TeamManagementPage() {
   const handleOpenAddMember = async (project) => {
     setActiveProject(project);
     try {
-      const res = await api.get('/users?role=student');
+      const res = await api.get('/users?role=student_and_leader');
       if (res.success && res.users) {
         setAllStudents(res.users);
         const available = res.users.filter(s => !project.members.some(m => m.user_id === s.id));
@@ -276,7 +276,14 @@ export function TeamManagementPage() {
                             {member.user_id === team.leader_id ? <Crown size={18} /> : member.name.charAt(0)}
                           </div>
                           <div>
-                            <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{member.name}</div>
+                            <div style={{ fontWeight: 600, fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                              <span>{member.name}</span>
+                              {member.user_id === team.leader_id && (
+                                <span className="badge badge-accent" style={{ fontSize: '0.65rem', padding: '0.1rem 0.4rem' }}>
+                                  Team Leader
+                                </span>
+                              )}
+                            </div>
                             <div style={{ fontSize: '0.75rem', color: 'var(--color-text-subtle)' }}>{member.email}</div>
                           </div>
                         </div>

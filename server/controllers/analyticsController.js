@@ -30,7 +30,8 @@ async function getDashboardMetrics(req, res, next) {
     const [userCounts] = await db.query(
       `SELECT 
         COUNT(*) as total_users,
-        SUM(CASE WHEN role = 'student' THEN 1 ELSE 0 END) as total_students,
+        SUM(CASE WHEN role = 'student' OR role = 'leader' THEN 1 ELSE 0 END) as total_students,
+        SUM(CASE WHEN role = 'leader' THEN 1 ELSE 0 END) as total_leaders,
         SUM(CASE WHEN role = 'faculty' THEN 1 ELSE 0 END) as total_faculty,
         SUM(CASE WHEN role = 'admin' THEN 1 ELSE 0 END) as total_admins
        FROM users WHERE status = 'active'`
@@ -62,7 +63,7 @@ async function getDashboardMetrics(req, res, next) {
     // Role-specific computations:
     let roleSpecific = {};
 
-    if (role === 'student') {
+    if (role === 'student' || role === 'leader') {
       // Projects joined by student
       const [studentProjects] = await db.query(
         `SELECT DISTINCT p.id, p.title, p.domain, p.progress_percentage, p.status, p.end_date,

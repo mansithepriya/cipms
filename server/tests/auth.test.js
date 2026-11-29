@@ -124,6 +124,18 @@ describe('Authentication & Authorization Tests', () => {
     expect(meRes.status).toBe(200);
     expect(meRes.body.success).toBe(true);
     expect(meRes.body.user.email).toBe('aarav.sharma@cipms.edu');
+    expect(meRes.body.user.role).toBe('leader');
+  });
+
+  it('Aarav Sharma demo-login for leader should return team leader role', async () => {
+    const res = await request(app)
+      .post('/api/auth/demo-login')
+      .send({ role: 'leader' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.user.email).toBe('aarav.sharma@cipms.edu');
+    expect(res.body.user.role).toBe('leader');
   });
 
   it('should reject /api/auth/me without authentication token', async () => {

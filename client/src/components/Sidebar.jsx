@@ -20,12 +20,13 @@ import {
 import { useAuth } from '../context/AuthContext';
 
 export function Sidebar({ collapsed, setCollapsed, onNavClick, isMobile = false }) {
-  const { user, isAdmin, isFaculty } = useAuth();
+  const { user, isAdmin, isFaculty, isLeader } = useAuth();
 
   // Determine overview link based on role
   let overviewPath = '/dashboard/student';
   if (isAdmin) overviewPath = '/dashboard/admin';
   else if (isFaculty) overviewPath = '/dashboard/faculty';
+  else if (isLeader) overviewPath = '/dashboard/leader';
 
   const navSections = [
     {

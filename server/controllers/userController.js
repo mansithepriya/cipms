@@ -11,8 +11,13 @@ async function getUsers(req, res, next) {
     const params = [];
 
     if (role) {
-      sql += ' AND role = ?';
-      params.push(role);
+      if (role === 'student_and_leader') {
+        sql += ' AND (role = ? OR role = ?)';
+        params.push('student', 'leader');
+      } else {
+        sql += ' AND role = ?';
+        params.push(role);
+      }
     }
 
     if (department) {

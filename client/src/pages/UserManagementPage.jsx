@@ -154,6 +154,7 @@ export function UserManagementPage() {
           >
             <option value="">All Roles</option>
             <option value="student">Students</option>
+            <option value="leader">Team Leaders</option>
             <option value="faculty">Faculty Coordinators</option>
             <option value="admin">Administrators</option>
           </select>
@@ -297,6 +298,7 @@ export function UserManagementPage() {
               >
                 <option value="faculty">Faculty Coordinator</option>
                 <option value="admin">Administrator</option>
+                <option value="leader">Team Leader</option>
                 <option value="student">Student</option>
               </select>
             </div>

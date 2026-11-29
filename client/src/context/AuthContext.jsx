@@ -87,6 +87,7 @@ export function AuthProvider({ children }) {
     isAdmin: user?.role === 'admin',
     isFaculty: user?.role === 'faculty',
     isStudent: user?.role === 'student',
+    isLeader: user?.role === 'leader',
     login,
     register,
     demoLogin,

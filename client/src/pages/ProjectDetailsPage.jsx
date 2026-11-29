@@ -97,7 +97,7 @@ export function ProjectDetailsPage() {
   useEffect(() => {
     async function loadStudents() {
       try {
-        const res = await api.get('/users?role=student');
+        const res = await api.get('/users?role=student_and_leader');
         if (res.success) {
           setAllStudents(res.users || []);
           if (res.users && res.users.length > 0) {
@@ -597,7 +597,14 @@ export function ProjectDetailsPage() {
                     {m.name.charAt(0)}
                   </div>
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: '0.95rem' }}>{m.name}</div>
+                    <div style={{ fontWeight: 600, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <span>{m.name}</span>
+                      {m.user_id === project.leader_id && (
+                        <span className="badge badge-accent" style={{ fontSize: '0.65rem', padding: '0.1rem 0.4rem' }}>
+                          Team Leader
+                        </span>
+                      )}
+                    </div>
                     <div style={{ fontSize: '0.75rem', color: 'var(--color-text-subtle)' }}>{m.email}</div>
                   </div>
                 </div>

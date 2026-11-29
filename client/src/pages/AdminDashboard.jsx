@@ -55,6 +55,7 @@ export function AdminDashboard() {
 
   const userPieData = [
     { name: 'Students', value: parseInt(userStats.total_students || 0, 10), color: '#15803D' },
+    { name: 'Team Leaders', value: parseInt(userStats.total_leaders || 0, 10), color: '#854D0E' },
     { name: 'Faculty', value: parseInt(userStats.total_faculty || 0, 10), color: '#D4AF37' },
     { name: 'Admins', value: parseInt(userStats.total_admins || 0, 10), color: '#6B1E2A' }
   ].filter(d => d.value > 0);
